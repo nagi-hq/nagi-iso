@@ -36,7 +36,7 @@ ExecStart=/bin/bash -c \"echo $(base64 -w0 <<<"$script") | base64 -d > /run/nagi
     kill -0 "$vm" 2>/dev/null || { echo "the VM stopped"; break; }
     if grep -q NAGI-TEST- "$log"; then break; fi
   done
-  { echo "screendump -f png $out/$name.png"; sleep 2; echo system_powerdown; } >&"$monitor" || true
+  { echo "screendump $out/$name.png -f png"; sleep 2; echo system_powerdown; } >&"$monitor" || true
   for ((i = 0; i < 30; i++)); do kill -0 "$vm" 2>/dev/null || break; sleep 1; done
   kill "$vm" 2>/dev/null || true
   wait "$vm" 2>/dev/null || true
