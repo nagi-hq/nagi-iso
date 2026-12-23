@@ -6,58 +6,76 @@
 <br>
 
 <p align="center">
-  The <a href="https://github.com/nagi-hq/nagi">Nagi desktop</a>, running from a USB stick.<br>
-  Look around first. Install it if you like it.
+  <b>The Nagi desktop on a USB stick.</b><br>
+  Start it, look around, and install it if you like it.
 </p>
 
 <p align="center">
-  <a href="#how-it-goes">How it goes</a> &nbsp;·&nbsp;
-  <a href="#what-you-need">What you need</a> &nbsp;·&nbsp;
-  <a href="#what-you-get">What you get</a> &nbsp;·&nbsp;
-  <a href="#build-it-yourself">Build it yourself</a>
+  <a href="https://github.com/nagi-hq/nagi"><img alt="Desktop: COSMIC" src="https://img.shields.io/badge/desktop-COSMIC-a2c9fd?style=for-the-badge&labelColor=0a131d&color=a2c9fd"></a>
+  <img alt="Base: Arch and CachyOS" src="https://img.shields.io/badge/base-Arch_%2B_CachyOS-bbc7db?style=for-the-badge&labelColor=0a131d&color=bbc7db">
+  <a href="https://github.com/nagi-hq/nagi-iso/actions/workflows/iso.yml"><img alt="Checked by 4 VM tests" src="https://img.shields.io/badge/checked_by-4_VM_tests-9fd3b0?style=for-the-badge&labelColor=0a131d&color=9fd3b0"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-d6bee4?style=for-the-badge&labelColor=0a131d&color=d6bee4"></a>
 </p>
 
-<br>
+<p align="center">
+  <a href="#from-stick-to-desktop">Install</a> &nbsp;·&nbsp;
+  <a href="#before-you-start">Requirements</a> &nbsp;·&nbsp;
+  <a href="#what-you-get">What you get</a> &nbsp;·&nbsp;
+  <a href="#build-it-yourself">Build it</a>
+</p>
 
 > [!NOTE]
 > There is no release to download yet. Until then, you can [build it yourself](#build-it-yourself).
 
-## How it goes
+<br>
+
+## From stick to desktop
 
 1. **Start from the stick.** Pick *nagi live*. If the screen stays black, pick *nagi live (safe graphics)*.
 2. **Look around.** Try your Wi-Fi, sound and screen. Nothing on your disks changes.
-3. **Open *Install nagi*.** It asks for your language, keyboard, time zone, disk, name and password, then shows a summary. Nothing is written until you confirm.
-4. **Restart** without the stick, and log in.
+3. **Open *Install nagi*** and answer a few questions. The last one looks like this:
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/installer-nagi.svg">
+  <img src="assets/installer-asa.svg" width="82%" alt="The installer's summary: the disk that will be erased, the choices you made, and the buttons Erase and install, and Cancel. Cancel is selected.">
+</picture>
+</p>
+
+4. **Confirm, then restart** without the stick. Nothing is written before you confirm, and *Cancel* is what's selected.
 
 > [!WARNING]
 > The installer erases the whole disk you choose. It can't install next to Windows or another Linux yet.
 
-There are two ways to install:
+### Online or offline?
 
-| | Online | Offline |
-|---|---|---|
-| **Packages** | The newest ones | The ones on the stick |
-| **Graphics drivers** | Found and installed for you | Install them later with one command |
-| **Internet** | Needed | Not needed |
+**Online** installs the newest packages and finds the right graphics drivers for you. Choose this one if you have internet.
 
-## What you need
+**Offline** installs exactly what is on the stick. Once you're connected, one command brings the updates and drivers:
 
-| | |
-|---|---|
-| **Computer** | 64-bit PC with UEFI |
-| **Secure Boot** | Turned off |
-| **Disk** | 25 GiB or more, all of it for Nagi |
-| **USB stick** | 8 GB or more. Writing the ISO erases it |
+```sh
+sudo pacman -Syu && sudo chwd -a
+```
 
-The live desktop also starts on older BIOS computers, but installing needs UEFI.
+<br>
+
+## Before you start
+
+- A **64-bit PC with UEFI**, and **Secure Boot turned off**
+- A **disk of 25 GiB or more** that Nagi can have to itself
+- A **USB stick of 8 GB or more**. Writing the ISO erases it
+
+Older BIOS computers can start the live desktop, but not install it.
+
+<br>
 
 ## What you get
 
-- **The Nagi desktop**: COSMIC, zsh, and matching colors in the terminal and editor
-- **Arch Linux underneath**, with the CachyOS repos and kernel
-- **Snapshots** before and after every package change, which you can start from the boot menu
-- **btrfs** with compression, and a 4 GiB boot partition with room for several kernels
-- **Fixes for the installer itself**: if a problem is found after a release, the installer offers a signed fix when it opens
+- **A finished desktop.** COSMIC, zsh, and the same quiet colors in the terminal and editor
+- **A way back.** A snapshot before and after every package change, ready to start from the boot menu
+- **Arch Linux underneath.** With the CachyOS repos and kernel
+- **A tidy disk.** Compressed btrfs, and a 4 GiB boot partition with room for several kernels
+- **An installer that can be fixed.** If a release has a problem, the installer offers a signed fix when it opens
 
 <br>
 
