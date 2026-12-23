@@ -73,6 +73,7 @@ Older BIOS computers can start the live desktop, but not install it.
 
 - **A finished desktop.** COSMIC, zsh, and the same quiet colors in the terminal and editor
 - **A way back.** A snapshot before and after every package change, ready to start from the boot menu
+- **Encryption, if you want it.** A password at every start keeps others out of your files if the computer is lost. Only the boot partition stays readable
 - **Arch Linux underneath.** With the CachyOS repos and kernel
 - **A tidy disk.** Compressed btrfs, and a 4 GiB boot partition with room for several kernels
 - **An installer that can be fixed.** If a release has a problem, the installer offers a signed fix when it opens
@@ -109,7 +110,7 @@ sudo docker run --rm --device /dev/kvm -v "$PWD:/nagi" -w /nagi archlinux:latest
 | `uefi` | The live desktop starts on a UEFI computer |
 | `bios` | The live desktop starts on a BIOS computer |
 | `install` | An offline install works, and the installed system starts |
-| `online` | The same with an online install |
+| `online` | The same with an online install on an encrypted disk |
 
 Screenshots and logs land in `iso/out/<mode>/`.
 

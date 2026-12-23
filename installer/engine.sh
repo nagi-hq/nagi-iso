@@ -3,9 +3,11 @@
 # Asks nothing: menu.sh collects the answers. ERASES the disk named in the answers file.
 # METHOD: offline uses only what's on the ISO; online also updates everything and installs drivers.
 # Answers, one KEY=value per line: METHOD DISK HOSTNAME USERNAME FULLNAME PASSWORD_HASH LOCALE TIMEZONE LAYOUT
+# Optional: DISK_PASSWORD encrypts everything except the boot partition.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source lib/dotfiles.sh
+source installer/keyboard.sh
 
 LIVE=/run/archiso/airootfs  # the read-only live image
 T=/mnt
@@ -17,7 +19,7 @@ step() { printf '\n== %s\n' "$*"; }
 in_target() { arch-chroot "$T" "$@"; }
 
 declare -A A=()
-while IFS='=' read -r key value; do [[ -z $key ]] || A[$key]=$value; done < "${1:?usage: $0 <answers file> [--dry-run]}"
+while IFS= read -r line; do [[ -z $line ]] || A[${line%%=*}]=${line#*=}; done < "${1:?usage: $0 <answers file> [--dry-run]}"
 dry=${2:-}
 [[ -z $dry || $dry == --dry-run ]] || die "unknown option: $dry"
 
@@ -32,6 +34,7 @@ for key in METHOD DISK HOSTNAME USERNAME PASSWORD_HASH LOCALE TIMEZONE LAYOUT; d
 [[ ${A[TIMEZONE]} != *..* && -f /usr/share/zoneinfo/${A[TIMEZONE]} ]] || die "unknown time zone: ${A[TIMEZONE]}"
 grep -q "^${A[LOCALE]//./\\.} UTF-8" /usr/share/i18n/SUPPORTED || die "unknown language: ${A[LOCALE]}"
 [[ ${A[LAYOUT]} =~ ^[a-z]+$ ]] || die "invalid keyboard layout: ${A[LAYOUT]}"
+[[ -z ${A[DISK_PASSWORD]:-} || ${A[DISK_PASSWORD]} =~ ^[$DISK_PASSWORD_CHARS]{8,}$ ]] || die "the disk password is too short or has other characters than $DISK_PASSWORD_CHARS"
 disk=${A[DISK]}
 [[ $EUID == 0 ]] || die "run as root"
 [[ -d $LIVE/usr ]] || die "this only runs from the nagi live ISO"
@@ -43,17 +46,19 @@ if lsblk -nro FSTYPE "$disk" | grep -qx iso9660; then die "$disk is the nagi ins
 [[ -z $(lsblk -nro MOUNTPOINTS "$disk" | tr -d '[:space:]') ]] || die "$disk is in use; unmount it first"
 if lsblk -nro TYPE "$disk" | grep -qvxE 'disk|part'; then die "$disk has open encrypted, RAID or LVM volumes; close them first"; fi
 if mountpoint -q "$T"; then die "$T is already in use"; fi
+[[ ! -e /dev/mapper/nagi ]] || die "/dev/mapper/nagi is already in use"
 
 if [[ -n $dry ]]; then
   echo "Dry run, nothing was changed. This would erase $disk and create:"
   echo "  1. 4 GiB boot partition (FAT32)"
-  echo "  2. the rest for nagi (btrfs: ${SUBVOLUMES[*]})"
+  echo "  2. the rest for nagi (${A[DISK_PASSWORD]:+encrypted }btrfs: ${SUBVOLUMES[*]})"
   exit 0
 fi
 
 finish() {
   local code=$?
   if mountpoint -q "$T"; then umount -R "$T" || true; fi
+  if [[ -e /dev/mapper/nagi ]]; then cryptsetup close nagi || true; fi
   (( code == 0 )) || printf '\nThe installation did NOT finish. %s was already changed if a step above says so.\n' "$disk" >&2
 }
 trap finish EXIT
@@ -70,6 +75,14 @@ mapfile -t parts < <(lsblk -lnpo NAME,TYPE "$disk" | awk '$2 == "part" {print $1
 (( ${#parts[@]} == 2 )) || die "expected 2 partitions on $disk, found ${#parts[@]}"
 boot=${parts[0]} root=${parts[1]}
 mkfs.fat -F32 -n NAGI_BOOT "$boot"
+luks_cmdline=""
+if [[ -n ${A[DISK_PASSWORD]:-} ]]; then
+  printf '%s' "${A[DISK_PASSWORD]}" | cryptsetup luksFormat --batch-mode --type luks2 --key-file=- "$root"
+  # Discards let the SSD know which blocks are free, which also shows on the disk how full it is.
+  printf '%s' "${A[DISK_PASSWORD]}" | cryptsetup open --allow-discards --persistent --key-file=- "$root" nagi
+  luks_cmdline="rd.luks.name=$(cryptsetup luksUUID "$root")=nagi "
+  root=/dev/mapper/nagi
+fi
 mkfs.btrfs -f -L nagi "$root"
 udevadm settle
 root_uuid=$(blkid -s UUID -o value "$root") boot_uuid=$(blkid -s UUID -o value "$boot")
@@ -105,9 +118,7 @@ ln -sf "/usr/share/zoneinfo/${A[TIMEZONE]}" "$T/etc/localtime"
 printf '%s UTF-8\n' en_US.UTF-8 "${A[LOCALE]}" | sort -u >> "$T/etc/locale.gen"
 in_target locale-gen
 echo "LANG=${A[LOCALE]}" > "$T/etc/locale.conf"
-keymap=us
-if localectl list-keymaps | grep -qx "${A[LAYOUT]}"; then keymap=${A[LAYOUT]}; fi
-echo "KEYMAP=$keymap" > "$T/etc/vconsole.conf"
+echo "KEYMAP=$(console_keymap "${A[LAYOUT]}")" > "$T/etc/vconsole.conf"
 cp -r system/. "$T/etc/"
 if [[ $(cat /sys/class/dmi/id/board_name 2>/dev/null) == 8BCD ]]; then cp -r hardware/omen-8bcd/etc/. "$T/etc/"; fi
 echo '%wheel ALL=(ALL:ALL) ALL' > "$T/etc/sudoers.d/wheel"
@@ -119,7 +130,6 @@ user=${A[USERNAME]} home=/home/${A[USERNAME]}
 in_target useradd -m -G wheel -s /usr/bin/zsh -c "${A[FULLNAME]:-}" "$user"
 printf '%s:%s\n' "$user" "${A[PASSWORD_HASH]}" | in_target chpasswd -e
 copy_dotfiles "$T$home" "$home"
-sed -i "s/layout: \"[^\"]*\"/layout: \"${A[LAYOUT]}\"/" "$T$home/.config/cosmic/com.system76.CosmicComp/v1/xkb_config"
 install -Dm755 -t "$T$home/.local/bin" scripts/*
 # The login screen shows the wallpaper COSMIC saved for each monitor, but COSMIC only saves it at the first login.
 # shortcut: only the usual monitor names; any other shows COSMIC's own picture until that first login.
@@ -132,17 +142,23 @@ mkdir -p "${state%/*}"
   done
   echo "]"
 } > "$state"
+set_layout "$T$home" "${A[LAYOUT]}"
 in_target chown -R "$user:" "$home"
 
 step "Installing the boot menu"
 cat > "$T/etc/default/limine" <<EOT
 ESP_PATH="/boot"
-KERNEL_CMDLINE[default]+="quiet nowatchdog rw rootflags=subvol=/@ root=UUID=$root_uuid"
+KERNEL_CMDLINE[default]+="quiet nowatchdog rw ${luks_cmdline}rootflags=subvol=/@ root=UUID=$root_uuid"
 BOOT_ORDER="*, *lts, *fallback, Snapshots"
 TARGET_OS_NAME="nagi"
 EOT
 in_target pacman -R --noconfirm mkinitcpio-archiso syslinux arch-install-scripts
 echo 'HOOKS+=(sd-btrfs-overlayfs)' > "$T/etc/mkinitcpio.conf.d/nagi.conf"  # lets read-only snapshots boot
+if [[ -n $luks_cmdline ]]; then
+  # Keyboard drivers before autodetect, so the disk password can also be typed on a keyboard that isn't plugged in now.
+  # shellcheck disable=SC2016  # mkinitcpio expands it
+  echo 'HOOKS=(${HOOKS[@]/autodetect/keyboard autodetect} sd-encrypt)' >> "$T/etc/mkinitcpio.conf.d/nagi.conf"
+fi
 in_target bash -c 'pacman -U --noconfirm /usr/share/nagi/offline/*.pkg.tar.zst'
 # The live image's own kernel copies; Limine keeps its kernels in a folder of their own.
 rm -f "$T"/boot/{vmlinuz,initramfs}-linux-cachyos*
