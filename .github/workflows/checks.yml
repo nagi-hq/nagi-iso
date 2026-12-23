@@ -1,0 +1,18 @@
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      # Ubuntu runners ship shellcheck. The installer finds nagi's lib/ next to it on the ISO; here it's in nagi/.
+      - run: shellcheck -x -P nagi installer/*.sh dev/* iso/profile iso/build iso/test iso/profiledef.sh
+        shell: bash
+      - run: dev/test-fixes
+        shell: bash

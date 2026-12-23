@@ -1,0 +1,4 @@
+[submodule "nagi"]
+	path = nagi
+	url = https://github.com/nagi-hq/nagi.git
+	branch = main

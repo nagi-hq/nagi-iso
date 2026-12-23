@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Make a signed fix for a released ISO:  dev/make-fix <iso version> "<what it fixes>" <files...>
-# Files are repo paths the ISO carries (installer/ lib/ dotfiles/ system/ hardware/ scripts/ wallpapers/).
+# Files are paths the ISO carries: installer/ from here; lib/ dotfiles/ system/ hardware/ scripts/ wallpapers/ from nagi/.
 # Earlier fixes for that version are carried over, since people only get the newest file. Commit fixes/ to main to publish.
 # The key is ~/.ssh/nagi-fix (or $NAGI_FIX_KEY); its public half is in installer/fix-signers.
 set -euo pipefail
@@ -8,8 +8,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 version=$1 what=$2; shift 2
 key=${NAGI_FIX_KEY:-$HOME/.ssh/nagi-fix} out=${NAGI_FIX_OUT:-fixes}/$version.tar.gz
+from() { if [[ $1 == installer/* ]]; then echo .; else echo nagi; fi; }
 for f in "$@"; do
-  [[ $f =~ ^(installer|lib|dotfiles|system|hardware|scripts|wallpapers)/ && $f != *..* && -f $f ]] || { echo "not a file the ISO carries: $f"; exit 1; }
+  [[ $f =~ ^(installer|lib|dotfiles|system|hardware|scripts|wallpapers)/ && $f != *..* && -f $(from "$f")/$f ]] || { echo "not a file the ISO carries: $f"; exit 1; }
 done
 tmp=$(mktemp -d); trap 'rm -r "$tmp"' EXIT
 mkdir -p "$(dirname "$out")" "$tmp/fix"
@@ -21,7 +22,7 @@ if [[ -e $out ]]; then
   tar -xzf "$out" -C "$tmp/fix"
 fi
 printf -- '- %s\n' "$what" >> "$tmp/fix/FIX.txt"
-cp --parents "$@" "$tmp/fix"
+for f in "$@"; do (cd "$(from "$f")"; cp --parents "$f" "$tmp/fix"); done
 tar -czf "$out" --owner=0 --group=0 -C "$tmp/fix" .
 rm -f "$out.sig"
 ssh-keygen -q -Y sign -f "$key" -n "nagi-fix-$version" "$out"
