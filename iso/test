@@ -100,6 +100,9 @@ check "btrfs subvolume show /.snapshots >/dev/null"
 check "grep -qx NUMBER_LIMIT=.50. /etc/snapper/configs/root"
 check "systemctl is-enabled -q snapper-cleanup.timer limine-snapper-sync"
 check "snapper --no-dbus create -d test && snapper --no-dbus list | grep -q test"
+state=/home/giyu/.local/state/cosmic/com.system76.CosmicBackground/v1/wallpapers
+check "[[ \$(stat -c %U \$state) == giyu ]] && grep -q Virtual-1 \$state"
+check "runuser -u giyu -- test -s \"\$(grep -om1 /home/giyu/.*jpeg \$state)\""
 check "systemctl is-active -q cosmic-greeter && pgrep -u cosmic-greeter cosmic-greeter"
 '$online_checks'
 [[ -z ${bad:-} ]]'

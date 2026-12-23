@@ -121,6 +121,17 @@ printf '%s:%s\n' "$user" "${A[PASSWORD_HASH]}" | in_target chpasswd -e
 copy_dotfiles "$T$home" "$home"
 sed -i "s/layout: \"[^\"]*\"/layout: \"${A[LAYOUT]}\"/" "$T$home/.config/cosmic/com.system76.CosmicComp/v1/xkb_config"
 install -Dm755 -t "$T$home/.local/bin" scripts/*
+# The login screen shows the wallpaper COSMIC saved for each monitor, but COSMIC only saves it at the first login.
+# shortcut: only the usual monitor names; any other shows COSMIC's own picture until that first login.
+state=$T$home/.local/state/cosmic/com.system76.CosmicBackground/v1/wallpapers
+mkdir -p "${state%/*}"
+{
+  echo "["
+  for output in eDP-{1..3} DP-{1..9} HDMI-A-{1..5} DVI-D-{1..2} DVI-I-1 VGA-1 Virtual-1; do
+    echo "    (\"$output\", Path(\"$home/.local/share/cosmic/com.system76.CosmicThemeBundle.nagi.wallpapers/giyu.jpeg\")),"
+  done
+  echo "]"
+} > "$state"
 in_target chown -R "$user:" "$home"
 
 step "Installing the boot menu"
