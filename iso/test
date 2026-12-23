@@ -68,7 +68,7 @@ for i in {1..20}; do [[ -s /tmp/typed ]] && break; sleep 1; done
 echo "typed on a German keyboard: $(cat /tmp/typed)"
 [[ $(cat /tmp/typed) == zy ]] && pgrep -u live cosmic-panel && pgrep -u live cosmic-bg'
 
-method=offline nic=none online_checks= disk_password="" root_device=/dev/vda2
+method=offline nic=none online_checks="" disk_password="" root_device=/dev/vda2
 if [[ $mode == online ]]; then
   method=online nic=user,model=virtio-net-pci
   disk_password='zebra-yak 1' root_device=/dev/mapper/nagi  # y, z and - are elsewhere on a German keyboard
@@ -93,6 +93,7 @@ cd /usr/share/nagi
 source installer/keyboard.sh
 for k in "${CONSOLE_KEYMAPS[@]}"; do localectl list-keymaps | grep -qx "$k" || { echo "no such keymap: $k"; exit 1; }; done
 [[ $(desktop_layouts ru) == us,ru && $(desktop_layouts de) == de && $(console_keymap ru) == us ]] || exit 1
+if valid_disk_password müller12345 || valid_disk_password short || ! valid_disk_password "zebra-yak 1"; then echo "wrong disk password rules"; exit 1; fi
 [[ '$method' == offline ]] || nm-online -q -t 60
 sed s/giyu/Bad:Name/ /run/answers > /run/bad
 if bash installer/engine.sh /run/bad --dry-run; then echo "accepted a bad username"; exit 1; fi

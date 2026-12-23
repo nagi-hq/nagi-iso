@@ -61,7 +61,7 @@ if [[ $encryption == "$encrypted" ]]; then
   [[ $boot_layout == "$layout" ]] || echo "Your keyboard layout isn't available at the start, so this password is typed on a US keyboard."
   while true; do
     disk_password=$(ask "Disk password (keyboard: $boot_layout)" --password) || exit 1
-    if [[ ! $disk_password =~ ^[$DISK_PASSWORD_CHARS]{8,}$ ]]; then
+    if ! valid_disk_password "$disk_password"; then
       echo "Use at least 8 letters, numbers, spaces or . , : ! ? + = _ - (other keys can differ at the start)."; continue
     fi
     [[ $(ask "Disk password again" --password) == "$disk_password" ]] && break

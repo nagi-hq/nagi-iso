@@ -34,7 +34,7 @@ for key in METHOD DISK HOSTNAME USERNAME PASSWORD_HASH LOCALE TIMEZONE LAYOUT; d
 [[ ${A[TIMEZONE]} != *..* && -f /usr/share/zoneinfo/${A[TIMEZONE]} ]] || die "unknown time zone: ${A[TIMEZONE]}"
 grep -q "^${A[LOCALE]//./\\.} UTF-8" /usr/share/i18n/SUPPORTED || die "unknown language: ${A[LOCALE]}"
 [[ ${A[LAYOUT]} =~ ^[a-z]+$ ]] || die "invalid keyboard layout: ${A[LAYOUT]}"
-[[ -z ${A[DISK_PASSWORD]:-} || ${A[DISK_PASSWORD]} =~ ^[$DISK_PASSWORD_CHARS]{8,}$ ]] || die "the disk password is too short or has other characters than $DISK_PASSWORD_CHARS"
+[[ -z ${A[DISK_PASSWORD]:-} ]] || valid_disk_password "${A[DISK_PASSWORD]}" || die "the disk password is too short or has characters that can differ at boot"
 disk=${A[DISK]}
 [[ $EUID == 0 ]] || die "run as root"
 [[ -d $LIVE/usr ]] || die "this only runs from the nagi live ISO"
