@@ -8,9 +8,9 @@
 > [!WARNING]
 > There is no release yet. The installer erases the whole disk you choose.
 
-It starts the [Nagi desktop](https://github.com/nagi-hq/nagi) without touching your computer. **Install nagi** then puts it on a disk, online (newest packages and the right graphics drivers) or offline (only what is on the stick).
+It is Arch Linux with the CachyOS repos and kernel, and it starts the [Nagi desktop](https://github.com/nagi-hq/nagi) without changing anything on your disks. **Install nagi** then puts it on a disk, online (newest packages and the right graphics drivers) or offline (only what is on the stick).
 
-Installing needs UEFI, a 64-bit PC, a 25 GiB disk and Secure Boot turned off.
+Installing needs UEFI, a 64-bit PC, a disk of at least 25 GiB and Secure Boot turned off.
 
 ## Layout
 
