@@ -21,13 +21,36 @@ Installing needs UEFI, a 64-bit PC, a disk of at least 25 GiB and Secure Boot tu
 | `installer/` | `menu.sh` asks the questions, `engine.sh` does the work |
 | `dev/make-fix` | Makes a signed fix for an ISO that is already out |
 
-Clone it with `git clone --recurse-submodules https://github.com/nagi-hq/nagi-iso`.
+## Build it yourself
 
-## Building
+You need Linux, [Docker](https://docs.docker.com/engine/install/), about 20 GB of free space and an internet connection. Everything is built inside an Arch container, so your own system doesn't have to be Arch and nothing is installed on it.
 
-GitHub Actions builds the ISO and tests it in VMs: boot with UEFI, boot with BIOS, install offline, install online. It only runs by hand:
-
+```sh
+git clone --recurse-submodules https://github.com/nagi-hq/nagi-iso
+cd nagi-iso
+sudo docker run --rm --privileged -e ZSTD_LEVEL=3 -v "$PWD:/nagi" archlinux:latest /nagi/iso/build
 ```
+
+The ISO lands in `iso/out/`. `ZSTD_LEVEL=3` builds faster and gives a bigger file; leave it out for the smallest one, as releases use. `--privileged` is needed because the build mounts file systems.
+
+To test it in a VM, you need a CPU with virtualization turned on (`/dev/kvm`):
+
+```sh
+mode=uefi   # or bios, install, online
+sudo docker run --rm --device /dev/kvm -v "$PWD:/nagi" -w /nagi archlinux:latest bash -c "
+  pacman -Syu --noconfirm qemu-base qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu edk2-ovmf &&
+  iso/test iso/out/*.iso $mode iso/out/$mode"
+```
+
+`uefi` and `bios` start the live desktop; `install` and `online` install it to a virtual disk and start that. Screenshots and logs land in `iso/out/<mode>/`.
+
+An ISO you build looks for signed fixes from this repo. For your own version, change `FIXES_URL` in `installer/fixes.sh` and put your key in `installer/fix-signers`.
+
+## Building on GitHub
+
+GitHub Actions runs the same build and all four tests. It only starts by hand:
+
+```sh
 gh workflow run iso.yml                    # test ISO
 gh workflow run iso.yml -f release=true    # release ISO: smaller, slower to build
 ```
